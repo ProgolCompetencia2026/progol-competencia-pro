@@ -1,0 +1,93 @@
+
+name: PROGOL PRO - LIVE PUSH SEND
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  enviar-notificacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Autenticacion segura con Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: 'projects/385711220410/locations/global/workloadIdentityPools/progol-github-actions/providers/github-actions'
+          service_account: 'progol-live-push@progol-competencia-web-pro.iam.gserviceaccount.com'
+          token_format: 'access_token'
+          create_credentials_file: false
+
+      - name: Enviar notificacion LIVE PUSH
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          FCM_TEST_TOKEN: ${{ secrets.FCM_TEST_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$FCM_TEST_TOKEN" ]; then
+            echo "ERROR - Falta FCM_TEST_TOKEN"
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import os
+          import json
+          import urllib.request
+          import urllib.error
+
+          url = (
+              "https://fcm.googleapis.com/v1/projects/"
+              "progol-competencia-web-pro/messages:send"
+          )
+
+          payload = {
+              "message": {
+                  "token": os.environ["FCM_TEST_TOKEN"],
+                  "notification": {
+                      "title": "⚽ PROGOL PRO V8.0.22",
+                      "body": "¡Prueba LIVE PUSH exitosa desde GitHub Actions!"
+                  },
+                  "webpush": {
+                      "headers": {
+                          "Urgency": "high"
+                      },
+                      "notification": {
+                          "icon": "https://progolcompetencia2026.github.io/progol-competencia-pro/icon21-192.png"
+                      },
+                      "fcm_options": {
+                          "link": "https://progolcompetencia2026.github.io/progol-competencia-pro/beta21.html"
+                      }
+                  }
+              }
+          }
+
+          request = urllib.request.Request(
+              url,
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Authorization": "Bearer " + os.environ["ACCESS_TOKEN"],
+                  "Content-Type": "application/json"
+              },
+              method="POST"
+          )
+
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  print("OK - Firebase acepto la notificacion")
+                  print("HTTP:", response.status)
+          except urllib.error.HTTPError as error:
+              print("ERROR FCM - HTTP:", error.code)
+              raise SystemExit(1)
+
+          PY
+
+      - name: Confirmar envio
+        run: |
+          echo "PROGOL PRO V8.0.22"
+          echo "NOTIFICACION PUSH ENVIADA A FCM"
