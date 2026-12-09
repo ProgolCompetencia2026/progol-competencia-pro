@@ -1,0 +1,1 @@
+{"name": "PROGOL PRO LIVE PUSH", "short_name": "PROGOL PRO", "id": "./beta21.html", "start_url": "./beta21.html", "scope": "./", "display": "standalone", "background_color": "#f4edf1", "theme_color": "#a90d49", "icons": [{"src": "icon21-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon21-512.png", "sizes": "512x512", "type": "image/png"}]}
