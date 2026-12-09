@@ -1,3 +1,4 @@
+
 name: PROGOL PRO - LIVE PUSH TEST
 
 on:
@@ -32,17 +33,10 @@ jobs:
             --output /dev/null
           echo "OK - Conexion con Firestore"
 
-      - name: Verificar secreto API Football
-        env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-        run: |
-          if [ -z "$API_FOOTBALL_KEY" ]; then
-            echo "ERROR - Falta configurar API Football"
-            exit 1
-          fi
-          echo "OK - API Football configurada"
-
       - name: Confirmar prueba
         run: |
-          echo "PROGOL PRO V8.0.22"
+          echo "PROGOL PRO V8.0.23 LIVE PUSH LOCAL"
+          echo "OK - Autenticacion Google Cloud"
+          echo "OK - Conexion Firebase Firestore"
+          echo "OK - Sin consultas a API Football"
           echo "PRUEBA DE CONEXION EXITOSA"
