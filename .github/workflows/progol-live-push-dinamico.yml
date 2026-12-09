@@ -1,0 +1,52 @@
+name: PROGOL PRO V8.0.23 - LIVE PUSH DINAMICO
+on:
+  workflow_dispatch:
+    inputs:
+      titulo:
+        description: Titulo de prueba
+        required: true
+        type: string
+      mensaje:
+        description: Mensaje de prueba
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Autenticacion segura con Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: 'projects/385711220410/locations/global/workloadIdentityPools/progol-github-actions/providers/github-actions'
+          service_account: 'progol-live-push@progol-competencia-web-pro.iam.gserviceaccount.com'
+          token_format: access_token
+          create_credentials_file: false
+      - name: Enviar notificacion dinamica de prueba
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          FCM_TEST_TOKEN: ${{ secrets.FCM_TEST_TOKEN }}
+          TITULO: ${{ inputs.titulo }}
+          MENSAJE: ${{ inputs.mensaje }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error
+          token = os.environ['FCM_TEST_TOKEN']
+          if not token:
+              raise SystemExit('ERROR - Falta FCM_TEST_TOKEN')
+          title = os.environ['TITULO'].strip()
+          body = os.environ['MENSAJE'].strip()
+          if not title or not body or len(title)>120 or len(body)>500:
+              raise SystemExit('ERROR - Mensaje invalido')
+          payload = {'message': {'token': token, 'notification': {'title': 'PRUEBA - '+title, 'body': body}, 'webpush': {'headers': {'Urgency': 'high'}, 'notification': {'icon': 'https://progolcompetencia2026.github.io/progol-competencia-pro/icon21-192.png'}, 'fcm_options': {'link': 'https://progolcompetencia2026.github.io/progol-competencia-pro/beta21.html'}}}}
+          req = urllib.request.Request('https://fcm.googleapis.com/v1/projects/progol-competencia-web-pro/messages:send', data=json.dumps(payload).encode(), headers={'Authorization':'Bearer '+os.environ['ACCESS_TOKEN'], 'Content-Type':'application/json'}, method='POST')
+          try:
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  print('OK - Firebase acepto notificacion dinamica - HTTP', response.status)
+          except urllib.error.HTTPError as error:
+              raise SystemExit('ERROR FCM - HTTP '+str(error.code))
+          PY
