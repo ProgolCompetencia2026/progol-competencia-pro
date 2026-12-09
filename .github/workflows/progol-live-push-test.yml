@@ -1,0 +1,48 @@
+name: PROGOL PRO - LIVE PUSH TEST
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  prueba-conexion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Autenticacion segura con Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: 'projects/385711220410/locations/global/workloadIdentityPools/progol-github-actions/providers/github-actions'
+          service_account: 'progol-live-push@progol-competencia-web-pro.iam.gserviceaccount.com'
+          token_format: 'access_token'
+          create_credentials_file: false
+
+      - name: Verificar acceso a Firebase Firestore
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            "https://firestore.googleapis.com/v1/projects/progol-competencia-web-pro/databases/(default)" \
+            --output /dev/null
+          echo "OK - Conexion con Firestore"
+
+      - name: Verificar secreto API Football
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          if [ -z "$API_FOOTBALL_KEY" ]; then
+            echo "ERROR - Falta configurar API Football"
+            exit 1
+          fi
+          echo "OK - API Football configurada"
+
+      - name: Confirmar prueba
+        run: |
+          echo "PROGOL PRO V8.0.22"
+          echo "PRUEBA DE CONEXION EXITOSA"
